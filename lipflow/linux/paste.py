@@ -144,11 +144,18 @@ def paste_text(text: str, restore_after: float = 0.6) -> None:
 
     def restore():
         time.sleep(restore_after)
-        if saved is not None:
-            try:
-                set_text(saved)
-            except OSError:
-                pass
+        if saved is None:
+            return
+        try:
+            current = get_text()
+        except (OSError, subprocess.TimeoutExpired):
+            current = None
+        if current != text:  # the user copied something else after our paste; don't clobber it
+            return
+        try:
+            set_text(saved)
+        except OSError:
+            pass
 
     threading.Thread(target=restore, daemon=True).start()
 
