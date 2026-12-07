@@ -71,22 +71,43 @@ def _two_digit(words: list[str]) -> "tuple[int, int] | None":
 
 
 def numbers_to_digits(t: str) -> str:
-    """'nineteen forty three' -> 1943, 'eleven films' -> 11 films. Leaves 'one' / 'two' alone."""
+    """'nineteen forty three' -> 1943, 'eleven films' -> 11 films.
+
+    Single digits stay words ("one dog and two cats"), but a run of number words converts
+    together so phrases never come out half digits, half words ("three fifteen" -> "3 15",
+    "ten four" -> "10 4")."""
     words, out, i = t.split(), [], 0
     while i < len(words):
-        a = _two_digit(words[i:])
+        if words[i] not in _NUM:
+            out.append(words[i])
+            i += 1
+            continue
+        j = i
+        while j < len(words) and words[j] in _NUM:
+            j += 1
+        run = words[i:j]
+        a = _two_digit(run)
         if a and a[1] == 1 and 10 <= a[0] <= 20:  # a year like nineteen forty three / twenty twenty six
-            b = _two_digit(words[i + a[1]:])
+            b = _two_digit(run[a[1]:])
             if b and b[0] >= 10:
                 out.append(str(a[0] * 100 + b[0]))
-                i += a[1] + b[1]
-                continue
-        if a and a[0] >= 10:
-            out.append(str(a[0]))
-            i += a[1]
-            continue
-        out.append(words[i])
-        i += 1
+                run = run[a[1] + b[1]:]
+                i = j
+                if not run:
+                    continue
+                # fall through and convert whatever number words remain in the run
+        vals, k = [], 0
+        while k < len(run):
+            td = _two_digit(run[k:])
+            if td is None:
+                break
+            vals.append(str(td[0]))
+            k += td[1]
+        if k == len(run) and any(int(v) >= 10 for v in vals):
+            out.extend(vals)
+        else:
+            out.extend(run)
+        i = j
     return " ".join(out)
 
 
