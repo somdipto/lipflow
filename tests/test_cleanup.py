@@ -11,6 +11,10 @@ def test_years_and_numbers():
     assert numbers_to_digits("appeared in eleven films") == "appeared in 11 films"
     assert numbers_to_digits("one dog and two cats") == "one dog and two cats"
     assert numbers_to_digits("forty two") == "42"
+    assert numbers_to_digits("three fifteen pm") == "3 15 pm"
+    assert numbers_to_digits("ten four") == "10 4"
+    assert numbers_to_digits("one two three") == "one two three"
+    assert numbers_to_digits("i have two cats") == "i have two cats"
 
 
 def test_basic_cleanup():
