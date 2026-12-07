@@ -331,3 +331,29 @@ def test_linux_cameras_empty_when_no_sysfs(tmp_path):
     from lipflow.camera import _list_linux_cameras
     assert _list_linux_cameras(sysfs_dir=str(tmp_path / "nonexistent")) == []
 
+
+
+
+def test_restore_skips_when_clipboard_changed(monkeypatch):
+    import time
+    from lipflow.linux import paste
+    sets = []
+    monkeypatch.setattr(paste, "set_text", lambda t: sets.append(t))
+    monkeypatch.setattr(paste, "_press_ctrl_v", lambda: None)
+    monkeypatch.setattr(paste, "get_text", lambda: "user copied this after the paste")
+    paste.paste_text("new text", restore_after=0.05)
+    time.sleep(0.4)
+    assert sets == ["new text"]  # only the paste itself; the user's newer copy is kept
+
+
+def test_restore_brings_back_old_clipboard(monkeypatch):
+    import time
+    from lipflow.linux import paste
+    sets = []
+    monkeypatch.setattr(paste, "set_text", lambda t: sets.append(t))
+    monkeypatch.setattr(paste, "_press_ctrl_v", lambda: None)
+    reads = iter(["old clipboard", "new text"])  # save read, then restore-time read
+    monkeypatch.setattr(paste, "get_text", lambda: next(reads))
+    paste.paste_text("new text", restore_after=0.05)
+    time.sleep(0.4)
+    assert sets == ["new text", "old clipboard"]
